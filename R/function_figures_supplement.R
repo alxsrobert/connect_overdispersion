@@ -976,8 +976,12 @@ generate_table_param <- function(model_regression){
         cat = case_when(
           cat == "mu1" ~ "Low-mean component\n(Ratio of mean contacts)",
           cat == "mu2" ~ "High-mean component\n(Ratio of mean contacts)",
+          cat == "hu1" ~ "Low-mean component\n(Ratio of mean contacts)",
+          cat == "hu2" ~ "High-mean component\n(Ratio of mean contacts)",
           cat == "theta2" ~ "Proportion in high-mean component\n(Odds Ratio)"),
         covariate = case_when(
+          grepl("hu1_", pars) ~ "Hurdle",
+          grepl("hu2_", pars) ~ "Hurdle",
           grepl("Intercept", pars) ~ "Intercept",
           grepl("cat_household", pars) ~ "Household size",
           grepl("p_age_group", pars) ~ "Age group",
@@ -1011,7 +1015,7 @@ generate_table_param <- function(model_regression){
   ) |> 
     mutate(covariate = factor(covariate, levels = c(
       "Intercept", "Household size", "Ethnicity / Urban-rural", "Age group", 
-      "Day of the week", "Gender"
+      "Day of the week", "Gender", "Hurdle"
     ))) |> 
     arrange(covariate)
   
@@ -1293,7 +1297,6 @@ generate_figure_ppc <- function(all_model_sim, final_model_sim, anonymised) {
           legend.text = element_text(size = 14)) + 
     scale_y_log10() + 
     coord_cartesian(ylim = c(3, NA))
-  
   ## Save figures
   ggsave("figures/s_compar_dist.pdf", plot = p_dist, width = 18, height = 12)
   ggsave("figures/s_compar_mean.pdf", plot = p_mean, width = 12, height = 8)

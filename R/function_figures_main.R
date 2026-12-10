@@ -227,6 +227,7 @@ generate_figure3 <- function(y_result, cols_ethnicity){
     ## Rename plots as attack rate and relative attack rate
     mutate(plot = case_when(plot == "proportion" ~ "Attack rate",
                             plot == "relative_ratio" ~ "Relative attack rate")) |> 
+    filter(!is.na(median)) |> 
     ## Generate plot
     ggplot() + 
     geom_ribbon(aes(fill = ethnicity, x = r0, ymin = low, ymax = high, alpha = ethnicity)) + 
@@ -250,7 +251,7 @@ generate_figure3 <- function(y_result, cols_ethnicity){
           plot.tag = element_text(face = "bold", size = 20), 
           panel.grid.minor = element_blank(), 
           plot.tag.position = c(0,1))
-
+  
   pdf(file = "figures/figure3.pdf", useDingbats = TRUE, width = 12, height = 6)
   print(figure3[[1]])
   dev.off()
@@ -401,7 +402,7 @@ generate_figure5 <- function(df_prop_r0_per_region, df_prop_r0_per_region_eth,
   figure5[[2]] <- 
     (df_prop_r0_per_region_eth |> 
        filter(beta == 0.015,
-              n > 120) |> 
+              n > 200) |> 
        mutate(
          type = factor(type, levels = c("Birmingham","Leicester", "London", "Manchester", 
                                         "Liverpool", "York",  "England")),
@@ -419,7 +420,8 @@ generate_figure5 <- function(df_prop_r0_per_region, df_prop_r0_per_region_eth,
        scale_color_manual(values = cols_region) + 
        scale_fill_manual(values = cols_region) + 
        facet_grid(ethnicity ~ beta, scales = "free_y", labeller = label_parsed) + 
-       coord_flip() + scale_y_discrete(guide = guide_axis(n.dodge = 2)) + 
+       coord_flip(xlim = c(0.14, 0.38)) + 
+       scale_y_discrete(guide = guide_axis(n.dodge = 2)) + 
        ylab("") +
        xlab(if(standardised) "Attack rate (standardised)" else "Attack rate") +
        theme(panel.grid = element_blank(),
@@ -431,7 +433,7 @@ generate_figure5 <- function(df_prop_r0_per_region, df_prop_r0_per_region_eth,
        filter(beta == 0.03,
               type %in% c("Birmingham", "England", "Leicester", "Liverpool", 
                           "London", "Manchester", "York"),
-              n > 100) |> 
+              n > 200) |> 
        mutate(
          type = factor(type, levels = c("Birmingham","Leicester", "London", "Manchester", 
                                         "Liverpool", "York",  "England")),
@@ -449,7 +451,8 @@ generate_figure5 <- function(df_prop_r0_per_region, df_prop_r0_per_region_eth,
        scale_color_manual(values = cols_region) + 
        scale_fill_manual(values = cols_region) + 
        facet_grid(ethnicity ~ beta, scales = "free_y", labeller = label_parsed) + 
-       coord_flip() + scale_y_discrete(guide = guide_axis(n.dodge = 2)) + 
+       coord_flip(xlim = c(0.33, 0.57)) + 
+       scale_y_discrete(guide = guide_axis(n.dodge = 2)) + 
        ylab("") + 
        xlab(if(standardised) "Attack rate (standardised)" else "Attack rate") +
        theme(panel.grid = element_blank())

@@ -25,7 +25,7 @@ df_prop_r0_per_region_sim <-
   mutate(type = relevel(factor(type), ref = "England"))
 
 df_prop_r0_per_region_eth_sim <- 
-  readRDS("results/prop_and_r0_clust_region_byeth_4.RDS") |> 
+  readRDS("results/prop_and_r0_clust_region_eth_4.RDS") |> 
   mutate(beta = gsub(".*_", "", type),
          type = gsub("_.*", "", type)) |> 
   filter(!is.nan(proportion) & proportion > 0.001) |> 

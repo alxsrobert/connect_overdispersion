@@ -29,6 +29,7 @@ vec_ethnicity <-
   c("Asian_Urban", "Black_Urban", "Mixed_Urban", "Other_Urban", "White_Urban")
 
 y_result <- data.frame()
+df_tot_clust <- data.frame()
 df_tot_region <- data.frame()
 df_tot_region_eth <- data.frame()
 
@@ -61,6 +62,10 @@ for(run in seq_len(nb_run)){
       region = i, each = each_sim, file_in = file_regression, 
       vec_ethnicity_rural = vec_ethnicity)
     
+    if(n_group_sim == 1){
+      list_prop_coef_sim$prop <- cbind(list_prop_coef_sim$prop, 0)
+      list_prop_coef_sim$coef <- cbind(list_prop_coef_sim$coef, 0)
+    }
     if(i == "England"){
       list_prop_coef_sim_same_mean <- create_contact_group(
         scenario_contact_group = "same_mean", n_group = n_group_sim, n_draws = 5, 
@@ -140,7 +145,8 @@ for(run in seq_len(nb_run)){
           list_prop_coef = list_prop_coef_sim_same_all,
           region = "England", n_particles = n_particle_sim, t = t_sim,
           r0 = r0_i, same_age_distribution = TRUE, all_eth = TRUE) |>
-          mutate(iter = rep((run - 1) * n_particle_sim + seq(1, n_particle_sim), length(vec_ethnicity)))
+          mutate(iter = rep((run - 1) * n_particle_sim + seq(1, n_particle_sim), 
+                            length(vec_ethnicity)))
         
         ## Add the number and proportion of infected by ethnicity to the summary
         ## data frame
