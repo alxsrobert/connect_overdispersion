@@ -1051,10 +1051,10 @@ show_regression_params <- function(model, ov18, viz_mu1, which_cov = NULL,
     scale_fill_identity() +
     coord_cartesian(xlim = exp(c(x_min*.9, x_max*.9)), ylim = exp(c(y_min*.9, y_max*.9))) +
     geom_errorbar(
-      aes(x = x_est, ymin = y_lo, ymax = y_hi, colour = area_type), width = 0, # colour = "grey40", 
+      aes(x = x_est, ymin = y_lo, ymax = y_hi, colour = area_type), width = 0, 
       lwd = .2) +
     geom_errorbar(
-      aes(y = y_est, xmin = x_lo, xmax = x_hi, colour = area_type), height = 0, # colour = "grey40", 
+      aes(y = y_est, xmin = x_lo, xmax = x_hi, colour = area_type), height = 0, 
       lwd = .2) +
     geom_point(aes(x = x_est, y = y_est, colour = area_type), size = 1.5) +
     ggrepel::geom_text_repel(
