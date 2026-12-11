@@ -203,9 +203,8 @@ for(run in seq_len(nb_run)){
       df_tot_region <- rbind.data.frame(df_tot_region, df_i)
     }
   }
+  saveRDS(df_tot_region, file_output_r0)
 }
-
-saveRDS(df_tot_region, file_output_r0)
 
 #### Check R0 by beta: by ethnicity and city ####
 
