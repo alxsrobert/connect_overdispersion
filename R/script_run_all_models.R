@@ -1,8 +1,8 @@
 ## Define parameters and initialise result data frames
 source("R/library_and_scripts.R")
 type <- "long" # c("short", "long")
-n_group_sim <- 3
 anoun <- TRUE
+n_group_sim <- 4
 
 if(type == "long") {
   # Number of runs
@@ -29,16 +29,21 @@ vec_ethnicity <-
   c("Asian_Urban", "Black_Urban", "Mixed_Urban", "Other_Urban", "White_Urban")
 
 y_result <- data.frame()
+df_tot_clust <- data.frame()
 df_tot_region <- data.frame()
+df_tot_region_eth <- data.frame()
 
 ## Define input and output files
 file_regression <- paste0(
-  "results/regression_output", if(anoun) "_anoun", ".rds")
+  "results/final_regression", if(anoun) "_anoun", ".rds")
 file_output_cases <- paste0(
   "results/outputmodel_byr0_region", if(anoun) "_anoun", 
   if(n_group_sim != 3) paste0("_", n_group_sim), ".RDS")
 file_output_r0 <- paste0(
   "results/prop_and_r0_clust_region", if(anoun) "_anoun", 
+  if(n_group_sim != 3) paste0("_", n_group_sim), ".RDS")
+file_output_r0_eth <- paste0(
+  "results/prop_and_r0_clust_region_eth", if(anoun) "_anoun", 
   if(n_group_sim != 3) paste0("_", n_group_sim), ".RDS")
 
 
@@ -55,21 +60,25 @@ for(run in seq_len(nb_run)){
     list_prop_coef_sim <- create_contact_group(
       scenario_contact_group = "reference", n_group = n_group_sim, n_draws = 5, 
       region = i, each = each_sim, file_in = file_regression, 
-      which_model = "full_od_cathh", vec_ethnicity_rural = vec_ethnicity)
+      vec_ethnicity_rural = vec_ethnicity)
     
+    if(n_group_sim == 1){
+      list_prop_coef_sim$prop <- cbind(list_prop_coef_sim$prop, 0)
+      list_prop_coef_sim$coef <- cbind(list_prop_coef_sim$coef, 0)
+    }
     if(i == "England"){
       list_prop_coef_sim_same_mean <- create_contact_group(
         scenario_contact_group = "same_mean", n_group = n_group_sim, n_draws = 5, 
         region = "England", each = each_sim, file_in = file_regression, 
-        which_model = "full_od_cathh", vec_ethnicity_rural = vec_ethnicity)
+        vec_ethnicity_rural = vec_ethnicity)
       list_prop_coef_sim_same_pop <- create_contact_group(
         scenario_contact_group = "same_pop", n_group = n_group_sim, n_draws = 5, 
         region = "England", each = each_sim, file_in = file_regression, 
-        which_model = "full_od_cathh", vec_ethnicity_rural = vec_ethnicity)
+        vec_ethnicity_rural = vec_ethnicity)
       list_prop_coef_sim_same_all <- create_contact_group(
         scenario_contact_group = "same_all", n_group = n_group_sim, n_draws = 5, 
         region = "England", each = each_sim, file_in = file_regression, 
-        which_model = "full_od_cathh", vec_ethnicity_rural = vec_ethnicity)
+        vec_ethnicity_rural = vec_ethnicity)
     }
     
     ## Use list_prop_coef_sim to generate n_particle outbreaks at different
@@ -136,7 +145,8 @@ for(run in seq_len(nb_run)){
           list_prop_coef = list_prop_coef_sim_same_all,
           region = "England", n_particles = n_particle_sim, t = t_sim,
           r0 = r0_i, same_age_distribution = TRUE, all_eth = TRUE) |>
-          mutate(iter = rep((run - 1) * n_particle_sim + seq(1, n_particle_sim), length(vec_ethnicity)))
+          mutate(iter = rep((run - 1) * n_particle_sim + seq(1, n_particle_sim), 
+                            length(vec_ethnicity)))
         
         ## Add the number and proportion of infected by ethnicity to the summary
         ## data frame
@@ -147,116 +157,15 @@ for(run in seq_len(nb_run)){
         gc()
       }
     }
-    if(i == "England"){
-      ## Add run with beta == 0.0335 (figure 3)
-      ## Use list_prop_coef_sim to generate n_particle outbreaks at different
-      ## values of R0
-      t_sim <- seq(0, 365)
-      
-      y_i <- run_and_aggreg_outbreak(
-        label = paste0("England", "_", 0.0335), region = "England", beta = 0.0335, 
-        n_particles = n_particle_sim, t = t_sim, list_prop_coef = list_prop_coef_sim
-      ) |>
-        mutate(iter = rep((run - 1) * n_particle_sim + 
-                            seq(1, n_particle_sim), length(vec_ethnicity)),
-               tot_pop = n / proportion) |> 
-        group_by(iter, type) |> 
-        summarise(proportion = sum(n) / sum(tot_pop), 
-                  proportion_standard = 0, 
-                  n = sum(n), ethnicity = "All", 
-                  .groups = "drop")
-      
-      ## Add the number and proportion of infected by ethnicity to the summary
-      ## data frame
-      y_result <- rbind.data.frame(y_result, y_i)
-      
-      ## generate simulations to analyse the impact of changing demographic characteristics
-      # Samemix: set the per capita matrix by ethnicity as constant.
-      y_samemix <- run_and_aggreg_outbreak(
-        label = paste0("samemix", "_", 0.0335), list_prop_coef = list_prop_coef_sim,
-        region = "England", n_particles = n_particle_sim, t = t_sim,
-        beta = 0.0335, all_eth = TRUE) |>
-        mutate(iter = rep((run - 1) * n_particle_sim + 
-                            seq(1, n_particle_sim), length(vec_ethnicity)),
-               tot_pop = n / proportion) |> 
-        group_by(iter, type) |> 
-        summarise(proportion = sum(n) / sum(tot_pop), 
-                  proportion_standard = 0, 
-                  n = sum(n), ethnicity = "All", 
-                  .groups = "drop")
-      # Samecoef: set the ethnicity-related regression coefficients to 1
-      y_samecoef <- run_and_aggreg_outbreak(
-        label = paste0("samecoef", "_", 0.0335), 
-        list_prop_coef = list_prop_coef_sim_same_mean, region = "England", 
-        n_particles = n_particle_sim, t = t_sim, beta = 0.0335) |>
-        mutate(iter = rep((run - 1) * n_particle_sim + 
-                            seq(1, n_particle_sim), length(vec_ethnicity)),
-               tot_pop = n / proportion) |> 
-        group_by(iter, type) |> 
-        summarise(proportion = sum(n) / sum(tot_pop),
-                  proportion_standard = 0, 
-                  n = sum(n), ethnicity = "All", 
-                  .groups = "drop")
-      # samepop: all ethnicities have the same age distribution
-      y_samepop <- run_and_aggreg_outbreak(
-        label = paste0("samepop", "_", 0.0335), list_prop_coef = list_prop_coef_sim_same_pop, 
-        region = "England", n_particles = n_particle_sim, t = t_sim, 
-        beta = 0.0335, same_age_distribution = TRUE) |>
-        mutate(iter = rep((run - 1) * n_particle_sim + 
-                            seq(1, n_particle_sim), length(vec_ethnicity)),
-               tot_pop = n / proportion) |> 
-        group_by(iter, type) |> 
-        summarise(proportion = sum(n) / sum(tot_pop),
-                  proportion_standard = 0, 
-                  n = sum(n), ethnicity = "All", 
-                  .groups = "drop")
-      # samepopsamemix: all ethnicities have the same age distribution and
-      # set the per capita matrix by ethnicity as constant.
-      y_samepopsamemix <- run_and_aggreg_outbreak(
-        label = paste0("samepopsamemix", "_", 0.0335), 
-        list_prop_coef = list_prop_coef_sim_same_pop, region = "England", 
-        n_particles = n_particle_sim, t = t_sim, beta = 0.0335, all_eth = TRUE,
-        same_age_distribution = TRUE) |>
-        mutate(iter = rep((run - 1) * n_particle_sim + 
-                            seq(1, n_particle_sim), length(vec_ethnicity)),
-               tot_pop = n / proportion) |> 
-        group_by(iter, type) |> 
-        summarise(proportion = sum(n) / sum(tot_pop), 
-                  proportion_standard = 0, 
-                  n = sum(n), ethnicity = "All",
-                  .groups = "drop")
-      # samepopsamemixsamecoef: all ethnicities have the same age distribution,
-      # set the per capita matrix by ethnicity as constant, and set the coef and 
-      # prop matrix from list_prop_coef_sim to be the same of all ethnicities.
-      y_samepopsamemixsamecoef <- run_and_aggreg_outbreak(
-        label = paste0("samepopsamemixsamecoef", "_", 0.0335),
-        list_prop_coef = list_prop_coef_sim_same_all,
-        region = "England", n_particles = n_particle_sim, t = t_sim,
-        beta = 0.0335, same_age_distribution = TRUE, all_eth = TRUE) |>
-        mutate(iter = rep((run - 1) * n_particle_sim + 
-                            seq(1, n_particle_sim), length(vec_ethnicity)),
-               tot_pop = n / proportion) |> 
-        group_by(iter, type) |> 
-        summarise(proportion = sum(n) / sum(tot_pop), 
-                  proportion_standard = 0, 
-                  n = sum(n), ethnicity = "All"
-                  , .groups = "drop")
-      
-      ## Add the number and proportion of infected by ethnicity to the summary
-      ## data frame
-      y_result <- rbind.data.frame(
-        y_result, y_samemix, y_samecoef, y_samepop, y_samepopsamemix, 
-        y_samepopsamemixsamecoef
-      )
-    }
   }
+  ## Save y_result
+  saveRDS(y_result, file_output_cases)
 }
-## Save y_result
-saveRDS(y_result, file_output_cases)
 
 #### Check R0 by beta: by city ####
 
-all_betas <- seq(0.013, 0.08, 0.013)
+# all_betas <- seq(0.013, 0.08, 0.013)
+all_betas <- seq(0.01, 0.06, 0.01)
 
 for(run in seq_len(nb_run)){
   for(i in c("Birmingham", "Manchester", "York", "Liverpool", "Leicester", 
@@ -266,7 +175,7 @@ for(run in seq_len(nb_run)){
     list_prop_coef_sim <- create_contact_group(
       scenario_contact_group = "reference", n_group = n_group_sim, n_draws = 5, 
       region = i, each = each_sim, file_in = file_regression, 
-      which_model = "full_od_cathh", vec_ethnicity_rural = vec_ethnicity)
+      vec_ethnicity_rural = vec_ethnicity)
     for(j in seq_along(all_betas)){
       beta_j <- all_betas[j]
       # Compute r0 from beta_j and list_prop_coef_sim
@@ -294,6 +203,46 @@ for(run in seq_len(nb_run)){
       df_tot_region <- rbind.data.frame(df_tot_region, df_i)
     }
   }
+  saveRDS(df_tot_region, file_output_r0)
 }
 
-saveRDS(df_tot_region, file_output_r0)
+#### Check R0 by beta: by ethnicity and city ####
+
+# all_betas <- seq(0.013, 0.08, 0.013)
+all_betas <- c(0.015, 0.03)
+
+for(run in seq_len(nb_run)){
+  for(i in c("Birmingham", "Manchester", "York", "Liverpool", "Leicester", 
+             "London", "England"
+  )){
+    ## Create the transmitter groups from synthetic population
+    list_prop_coef_sim <- create_contact_group(
+      scenario_contact_group = "reference", n_group = n_group_sim, n_draws = 5, 
+      region = i, each = each_sim, file_in = file_regression, 
+      vec_ethnicity_rural = vec_ethnicity)
+    for(j in seq_along(all_betas)){
+      beta_j <- all_betas[j]
+      # Compute r0 from beta_j and list_prop_coef_sim
+      r0_ij <- run_outbreaks(
+        region = i, beta = beta_j, list_prop_coef = list_prop_coef_sim, 
+        return_only_r0 = TRUE)
+      
+      # Run the stochastic simulations and return the overall proportion of 
+      # infected in the population
+      prop_cases <- 
+        (run_and_aggreg_outbreak(
+          label = paste0(i, "_", all_betas[j]),
+          region = i, beta = beta_j, n_particles = n_particle_sim, 
+          list_prop_coef = list_prop_coef_sim
+        ) |>
+          mutate(iter = rep((run - 1) * n_particle_sim + 
+                              seq(1, n_particle_sim), length(vec_ethnicity)),
+                 r0 = r0_ij))
+      
+      df_tot_region_eth <- rbind.data.frame(df_tot_region_eth, prop_cases)
+    }
+  }
+  saveRDS(df_tot_region_eth, file_output_r0_eth)
+}
+
+
